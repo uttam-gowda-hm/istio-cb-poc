@@ -1,0 +1,12 @@
+# Ad-hoc pod for manual curls and poking at Envoy directly during the demo.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+  namespace: cb-demo
+  labels: { app: debug }
+spec:
+  containers:
+    - name: debug
+      image: nicolaka/netshoot:latest
+      command: ["sleep", "infinity"]

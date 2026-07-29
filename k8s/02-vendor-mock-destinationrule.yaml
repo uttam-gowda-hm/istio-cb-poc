@@ -1,0 +1,30 @@
+# This is Istio/Envoy's circuit breaking - a network-layer concept, separate
+# from (and complementary to) the Resilience4j breaker in the app. Two
+# distinct mechanisms live here:
+#
+#  - connectionPool: an ACTIVE limit. Envoy rejects (503, instantly, locally)
+#    the moment concurrency exceeds these numbers. No states, no windows -
+#    just "are we over the limit right now, yes/no".
+#  - outlierDetection: PASSIVE health checking. Watches each individual
+#    vendor-mock pod; if one racks up consecutive 5xxs, Envoy stops sending
+#    it traffic for a while, then reconsiders it. This is the one that maps
+#    most closely to what Resilience4j's breaker does.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: vendor-mock
+  namespace: cb-demo
+spec:
+  host: vendor-mock.cb-demo.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 5          # per-pod TCP connection cap (bulkhead)
+      http:
+        http1MaxPendingRequests: 5 # queued-but-not-yet-connected cap
+        maxRequestsPerConnection: 2
+    outlierDetection:
+      consecutive5xxErrors: 3      # 3 in a row from one pod -> eject that pod
+      interval: 10s                # how often Envoy re-scans for ejection
+      baseEjectionTime: 30s        # how long an ejected pod sits out
+      maxEjectionPercent: 100      # allow ejecting all pods (demo only - see README)

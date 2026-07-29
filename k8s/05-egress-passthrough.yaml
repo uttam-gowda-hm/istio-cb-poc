@@ -1,0 +1,19 @@
+# STEP A of the egress comparison: register httpbin.org as a known external
+# host, but the app still does its own HTTPS to it (TLS passthrough). This is
+# the default state most services are in - Envoy only ever sees encrypted
+# bytes, so it can't log response codes, paths, or anything HTTP-level for
+# this traffic. Apply this first.
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: httpbin-external
+  namespace: cb-demo
+spec:
+  hosts:
+    - httpbin.org
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS

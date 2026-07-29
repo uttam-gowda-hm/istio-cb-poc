@@ -1,0 +1,39 @@
+# STEP B of the egress comparison: add a plain-HTTP port to the ServiceEntry
+# and a DestinationRule telling Envoy to originate TLS itself on the app's
+# behalf. After this, the app calls http://httpbin.org (not https://) and
+# Envoy upgrades it to real TLS on the way out - meaning Envoy is now
+# terminating HTTP on the inbound side, so it can log response codes, paths,
+# and latency for this "external" traffic just like it does for in-mesh
+# traffic. This is the actual fix for what your senior described.
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: httpbin-external
+  namespace: cb-demo
+spec:
+  hosts:
+    - httpbin.org
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+    - number: 80
+      name: http-port    # app calls THIS port, in plain HTTP
+      protocol: HTTP
+    - number: 443
+      name: https
+      protocol: TLS      # Envoy uses THIS port to actually reach httpbin.org
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: httpbin-tls-origination
+  namespace: cb-demo
+spec:
+  host: httpbin.org
+  trafficPolicy:
+    portLevelSettings:
+      - port:
+          number: 80
+        tls:
+          mode: SIMPLE   # Envoy originates TLS for calls made to port 80
+          sni: httpbin.org

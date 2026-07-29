@@ -1,0 +1,32 @@
+# Stand-in for a partner API, in-mesh this time. go-httpbin gives us
+# /status/{code} and /delay/{n} for free - no custom image to build.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vendor-mock
+  namespace: cb-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: vendor-mock }
+  template:
+    metadata:
+      labels: { app: vendor-mock }
+    spec:
+      containers:
+        - name: httpbin
+          image: mccutchen/go-httpbin:v2.15.0
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vendor-mock
+  namespace: cb-demo
+spec:
+  selector: { app: vendor-mock }
+  ports:
+    - port: 80
+      targetPort: 8080
+      name: http

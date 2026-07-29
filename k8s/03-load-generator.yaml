@@ -1,0 +1,30 @@
+# Sustained traffic generator - outlier detection and connectionPool limits
+# both need continuous requests to actually demonstrate anything. Toggle
+# TARGET_STATUS via `kubectl set env` mid-demo to make the vendor start failing.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: cb-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: load-generator }
+  template:
+    metadata:
+      labels: { app: load-generator }
+    spec:
+      containers:
+        - name: load-generator
+          image: curlimages/curl:8.9.1
+          env:
+            - name: TARGET_STATUS
+              value: "200"   # change to e.g. 503 mid-demo to simulate the vendor failing
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" \
+                  "http://vendor-mock.cb-demo.svc.cluster.local/status/$TARGET_STATUS"
+                sleep 0.3
+              done

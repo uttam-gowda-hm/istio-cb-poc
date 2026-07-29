@@ -1,0 +1,22 @@
+FROM ubuntu:22.04
+RUN apt-get update && apt-get install -y curl ca-certificates iproute2 procps jq && rm -rf /var/lib/apt/lists/*
+
+# docker CLI only (talks to the socket mounted from the host - no dockerd needed in here)
+RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz | tar xz -C /tmp \
+    && mv /tmp/docker/docker /usr/local/bin/docker \
+    && rm -rf /tmp/docker
+
+# kubectl
+RUN curl -Lo /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
+    && chmod +x /usr/local/bin/kubectl
+
+# kind
+RUN curl -Lo /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64 \
+    && chmod +x /usr/local/bin/kind
+
+# istioctl
+RUN curl -L https://istio.io/downloadIstio | sh - \
+    && mv istio-*/bin/istioctl /usr/local/bin/istioctl \
+    && rm -rf istio-*
+
+WORKDIR /workspace
